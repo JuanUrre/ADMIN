@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050810">
+<title>Nexora · Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#050810; --bg2:#080d1c; --bg3:#0d1428; --bg4:#121932;
+  --b1:rgba(56,140,255,0.07); --b2:rgba(56,140,255,0.17); --b3:rgba(56,140,255,0.38);
+  --text:#cce0ff; --muted:#1e3060; --m2:#4a6a9e; --m3:#7a9acc;
+  --acc:#3d8eff; --acc2:#1a5fd4; --achi:#72b4ff;
+  --adim:rgba(56,140,255,0.1); --aglow:rgba(56,140,255,0.25);
+  --cyan:#00ccff; --red:#ff4466; --amber:#ffaa00; --green:#00dda8;
+  --r:12px; --rs:7px;
+}
+html,body{min-height:100vh;background:var(--bg);font-family:'Outfit',sans-serif;color:var(--text);}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(circle,rgba(56,140,255,0.1) 1px,transparent 1px);
+  background-size:28px 28px;}
+
+/* ── LOGIN ── */
+#login{position:fixed;inset:0;z-index:999;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-box{background:var(--bg2);border:0.5px solid var(--b2);border-radius:var(--r);
+  padding:32px 28px;width:100%;max-width:360px;position:relative;}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--acc),var(--cyan));border-radius:var(--r) var(--r) 0 0;}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
+.llhex{width:36px;height:36px;border-radius:8px;background:var(--adim);border:0.5px solid var(--b3);
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--acc);
+  box-shadow:0 0 14px var(--aglow);}
+.llword{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;}
+.llword em{color:var(--acc);font-style:normal;}
+.llsub{font-size:11px;color:var(--m2);font-family:'Space Mono',monospace;letter-spacing:1px;}
+.lfg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.lfg label{font-size:10px;color:var(--m2);letter-spacing:1px;text-transform:uppercase;font-family:'Space Mono',monospace;}
+input{background:var(--bg3);border:0.5px solid var(--b2);border-radius:var(--rs);
+  padding:11px 13px;color:var(--text);font-size:14px;font-family:'Outfit',sans-serif;
+  outline:none;transition:border-color 0.15s;width:100%;}
+input:focus{border-color:var(--b3);box-shadow:0 0 0 2px rgba(56,140,255,0.08);}
+input::placeholder{color:var(--muted);}
+.lerr{font-size:12px;color:var(--red);font-family:'Space Mono',monospace;margin-top:6px;display:none;}
+
+/* ── LAYOUT ── */
+#app{display:none;min-height:100vh;}
+#sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:220px;
+  background:var(--bg2);border-right:0.5px solid var(--b2);
+  z-index:100;display:flex;flex-direction:column;
+}
+#main{margin-left:220px;min-height:100vh;padding:24px;}
+
+/* sidebar */
+.sb-logo{padding:20px 18px 16px;border-bottom:0.5px solid var(--b1);
+  display:flex;align-items:center;gap:10px;}
+.sb-hex{width:28px;height:28px;border-radius:6px;background:var(--adim);border:0.5px solid var(--b3);
+  display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--acc);
+  box-shadow:0 0 10px var(--aglow);}
+.sb-word{font-family:'Space Mono',monospace;font-size:15px;font-weight:700;}
+.sb-word em{color:var(--acc);font-style:normal;}
+.sb-admin{font-size:10px;color:var(--m2);font-family:'Space Mono',monospace;letter-spacing:1px;}
+.sb-nav{padding:14px 10px;flex:1;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:var(--rs);cursor:pointer;transition:all 0.15s;
+  font-size:13px;color:var(--m2);margin-bottom:3px;border:0.5px solid transparent;}
+.nav-item:hover{background:var(--adim);color:var(--achi);}
+.nav-item.act{background:var(--adim);border-color:var(--b2);color:var(--achi);}
+.nav-item .ni{font-size:15px;width:20px;text-align:center;}
+.sb-footer{padding:14px;border-top:0.5px solid var(--b1);}
+.sb-user{font-size:11px;color:var(--m2);font-family:'Space Mono',monospace;}
+.sb-logout{font-size:11px;color:var(--red);cursor:pointer;margin-top:4px;font-family:'Space Mono',monospace;}
+
+/* ── HEADER ── */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.page-title{font-family:'Space Mono',monospace;font-size:16px;font-weight:700;color:var(--text);}
+.page-sub{font-size:12px;color:var(--m2);margin-top:3px;}
+
+/* ── STAT CARDS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.stat-card{background:var(--bg2);border:0.5px solid var(--b2);border-radius:var(--r);
+  padding:16px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--acc),var(--cyan));opacity:0.6;}
+.sc-icon{font-size:20px;margin-bottom:10px;}
+.sc-val{font-family:'Space Mono',monospace;font-size:26px;font-weight:700;color:var(--text);margin-bottom:3px;}
+.sc-lbl{font-size:11px;color:var(--m2);}
+.sc-delta{font-size:11px;margin-top:6px;font-family:'Space Mono',monospace;}
+.sc-delta.up{color:var(--green);} .sc-delta.dn{color:var(--red);}
+
+/* ── TABLES ── */
+.section{background:var(--bg2);border:0.5px solid var(--b2);border-radius:var(--r);
+  overflow:hidden;margin-bottom:20px;}
+.sec-hdr{padding:14px 16px;border-bottom:0.5px solid var(--b1);
+  display:flex;align-items:center;justify-content:space-between;}
+.sec-title{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:var(--achi);
+  letter-spacing:1px;text-transform:uppercase;}
+.sec-actions{display:flex;gap:8px;align-items:center;}
+
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{padding:10px 14px;text-align:left;font-size:10px;color:var(--m2);
+  letter-spacing:1.5px;text-transform:uppercase;font-family:'Space Mono',monospace;
+  border-bottom:0.5px solid var(--b1);background:rgba(56,140,255,0.03);}
+.tbl td{padding:11px 14px;font-size:13px;border-bottom:0.5px solid var(--b1);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(56,140,255,0.03);}
+.tbl-empty{padding:32px;text-align:center;font-size:13px;color:var(--m2);font-family:'Space Mono',monospace;}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;
+  padding:3px 9px;border-radius:20px;font-family:'Space Mono',monospace;letter-spacing:0.5px;}
+.badge.pendiente{background:rgba(255,170,0,0.1);color:var(--amber);border:0.5px solid rgba(255,170,0,0.2);}
+.badge.confirmada{background:rgba(56,140,255,0.1);color:var(--achi);border:0.5px solid rgba(56,140,255,0.2);}
+.badge.completada{background:rgba(0,221,168,0.1);color:var(--green);border:0.5px solid rgba(0,221,168,0.2);}
+.badge.cancelada{background:rgba(255,68,102,0.1);color:var(--red);border:0.5px solid rgba(255,68,102,0.2);}
+.badge.basico{background:rgba(56,140,255,0.08);color:var(--m3);}
+.badge.empresarial{background:rgba(0,204,255,0.1);color:var(--cyan);}
+.badge.corporativo{background:rgba(136,102,255,0.1);color:#aa88ff;}
+
+/* filters */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.fsel{background:var(--bg3);border:0.5px solid var(--b2);border-radius:var(--rs);
+  padding:7px 12px;color:var(--text);font-size:12px;font-family:'Space Mono',monospace;
+  outline:none;cursor:pointer;}
+.fsel:focus{border-color:var(--b3);}
+.finput{background:var(--bg3);border:0.5px solid var(--b2);border-radius:var(--rs);
+  padding:7px 12px;color:var(--text);font-size:12px;font-family:'Outfit',sans-serif;
+  outline:none;width:200px;}
+.finput::placeholder{color:var(--muted);}
+.finput:focus{border-color:var(--b3);}
+
+/* buttons */
+.btn{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:none;
+  border-radius:var(--rs);padding:8px 16px;font-size:11px;
+  font-family:'Space Mono',monospace;font-weight:700;cursor:pointer;
+  transition:all 0.15s;text-transform:uppercase;letter-spacing:0.5px;}
+.btn:hover{opacity:0.85;}
+.btn.sm{padding:5px 11px;font-size:10px;}
+.btn.ghost{background:transparent;border:0.5px solid var(--b2);color:var(--m3);}
+.btn.ghost:hover{border-color:var(--b3);color:var(--achi);}
+.btn.danger{background:linear-gradient(135deg,var(--red),#cc2244);}
+
+/* select inline */
+select.inline{background:var(--bg3);border:0.5px solid var(--b2);border-radius:var(--rs);
+  padding:4px 8px;color:var(--text);font-size:11px;font-family:'Space Mono',monospace;
+  outline:none;cursor:pointer;max-width:130px;}
+select.inline:focus{border-color:var(--b3);}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(5,8,16,0.85);z-index:500;
+  display:none;align-items:center;justify-content:center;padding:20px;}
+.overlay.open{display:flex;}
+.modal{background:var(--bg2);border:0.5px solid var(--b2);border-radius:var(--r);
+  width:100%;max-width:480px;max-height:90vh;overflow-y:auto;position:relative;}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--acc),var(--cyan));border-radius:var(--r) var(--r) 0 0;}
+.modal-hdr{padding:16px 18px;border-bottom:0.5px solid var(--b1);
+  display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:var(--achi);}
+.modal-close{background:none;border:none;color:var(--m2);font-size:20px;cursor:pointer;line-height:1;}
+.modal-close:hover{color:var(--text);}
+.modal-body{padding:18px;}
+.mfg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.mfg label{font-size:10px;color:var(--m2);letter-spacing:1px;text-transform:uppercase;font-family:'Space Mono',monospace;}
+.mfg input,.mfg select{background:var(--bg3);border:0.5px solid var(--b2);border-radius:var(--rs);
+  padding:10px 12px;color:var(--text);font-size:13px;font-family:'Outfit',sans-serif;
+  outline:none;transition:border-color 0.15s;width:100%;}
+.mfg input:focus,.mfg select:focus{border-color:var(--b3);}
+.modal-footer{padding:14px 18px;border-top:0.5px solid var(--b1);display:flex;gap:8px;justify-content:flex-end;}
+
+/* detail rows */
+.drow{display:flex;justify-content:space-between;padding:7px 0;
+  border-bottom:0.5px solid var(--b1);font-size:13px;}
+.drow:last-child{border-bottom:none;}
+.dk{color:var(--m2);font-family:'Space Mono',monospace;font-size:11px;}
+.dv{color:var(--text);text-align:right;max-width:60%;word-break:break-word;}
+.dv.cy{color:var(--cyan);font-family:'Space Mono',monospace;}
+.dv.gr{color:var(--green);}
+
+/* charts */
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.chart-box{background:var(--bg2);border:0.5px solid var(--b2);border-radius:var(--r);padding:16px;}
+.chart-title{font-family:'Space Mono',monospace;font-size:11px;color:var(--m2);
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.bar-label{font-size:12px;color:var(--m3);min-width:90px;font-family:'Space Mono',monospace;}
+.bar-wrap{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--cyan));
+  transition:width 0.6s cubic-bezier(0.4,0,0.2,1);}
+.bar-val{font-size:11px;color:var(--achi);font-family:'Space Mono',monospace;min-width:40px;text-align:right;}
+
+.pie-wrap{display:flex;flex-direction:column;gap:8px;}
+.pie-item{display:flex;align-items:center;gap:10px;}
+.pie-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.pie-lbl{font-size:12px;color:var(--m3);flex:1;}
+.pie-pct{font-size:12px;color:var(--text);font-family:'Space Mono',monospace;}
+
+/* técnicos grid */
+.tec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:14px;}
+.tec-card{background:var(--bg3);border:0.5px solid var(--b2);border-radius:var(--rs);padding:14px;
+  position:relative;transition:border-color 0.15s;}
+.tec-card:hover{border-color:var(--b3);}
+.tec-avatar{width:40px;height:40px;border-radius:8px;background:var(--adim);border:0.5px solid var(--b3);
+  display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:10px;}
+.tec-name{font-size:14px;font-weight:600;margin-bottom:2px;}
+.tec-tel{font-size:11px;color:var(--m2);font-family:'Space Mono',monospace;}
+.tec-citas{font-size:11px;color:var(--achi);margin-top:6px;font-family:'Space Mono',monospace;}
+.tec-actions{display:flex;gap:6px;margin-top:10px;}
+.tec-badge{position:absolute;top:10px;right:10px;}
+
+/* loading */
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;
+  font-family:'Space Mono',monospace;font-size:12px;color:var(--m2);gap:10px;}
+.spin{width:14px;height:14px;border:1.5px solid rgba(56,140,255,0.15);
+  border-top-color:var(--acc);border-radius:50%;animation:sp 0.7s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* toast */
+#toast{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:0.5px solid var(--b2);
+  border-radius:var(--r);padding:11px 18px;font-size:12px;font-family:'Space Mono',monospace;
+  z-index:9999;opacity:0;transition:all 0.3s;pointer-events:none;}
+#toast.show{opacity:1;}
+#toast.ok{border-color:rgba(0,221,168,0.3);color:var(--green);}
+#toast.err{border-color:rgba(255,68,102,0.3);color:var(--red);}
+#toast.info{border-color:rgba(56,140,255,0.3);color:var(--achi);}
+
+/* page tabs */
+.tab-page{display:none;}
+.tab-page.act{display:block;}
+
+/* responsive sidebar */
+@media(max-width:768px){
+  #sidebar{width:60px;}
+  .sb-word,.sb-admin,.nav-item span:not(.ni),.sb-user,.sb-logout-txt{display:none;}
+  .nav-item{justify-content:center;padding:10px;}
+  #main{margin-left:60px;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .charts-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="llhex">⬡</div>
+      <div>
+        <div class="llword">Nexo<em>ra</em></div>
+        <div class="llsub">PANEL ADMIN</div>
+      </div>
+    </div>
+    <div class="lfg"><label>Usuario</label><input id="lu" placeholder="admin" type="text"></div>
+    <div class="lfg"><label>Contraseña</label><input id="lp" placeholder="••••••••" type="password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="lerr" id="lerr">Usuario o contraseña incorrectos</div>
+    <div style="margin-top:14px">
+      <button class="btn" style="width:100%;padding:12px" onclick="doLogin()">INGRESAR →</button>
+    </div>
+    <div style="margin-top:12px;font-size:11px;color:var(--m2);text-align:center;font-family:'Space Mono',monospace">
+      Acceso restringido · Nexora · Apartadó
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sb-logo">
+    <div class="sb-hex">⬡</div>
+    <div>
+      <div class="sb-word">Nexo<em>ra</em></div>
+      <div class="sb-admin">ADMIN</div>
+    </div>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-item act" onclick="showTab('dashboard',this)">
+      <span class="ni">📊</span><span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showTab('citas',this)">
+      <span class="ni">📋</span><span>Citas</span>
+    </div>
+    <div class="nav-item" onclick="showTab('tecnicos',this)">
+      <span class="ni">👨‍🔧</span><span>Técnicos</span>
+    </div>
+    <div class="nav-item" onclick="showTab('estadisticas',this)">
+      <span class="ni">📈</span><span>Estadísticas</span>
+    </div>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-user">👤 admin@nexora</div>
+    <div class="sb-logout" onclick="doLogout()"><span class="sb-logout-txt">Cerrar sesión</span> ↩</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+<!-- ══ DASHBOARD ══ -->
+<div class="tab-page act" id="tab-dashboard">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub" id="dash-date"></div>
+    </div>
+    <button class="btn ghost" onclick="loadAll()">↻ ACTUALIZAR</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="sc-icon">📋</div>
+      <div class="sc-val" id="sc-total">—</div>
+      <div class="sc-lbl">Total citas</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-icon">⏳</div>
+      <div class="sc-val" id="sc-pend">—</div>
+      <div class="sc-lbl">Pendientes</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-icon">✅</div>
+      <div class="sc-val" id="sc-comp">—</div>
+      <div class="sc-lbl">Completadas</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-icon">💰</div>
+      <div class="sc-val" id="sc-ing">—</div>
+      <div class="sc-lbl">Ingresos est.</div>
+    </div>
+  </div>
+
+  <!-- Últimas citas -->
+  <div class="section">
+    <div class="sec-hdr">
+      <span class="sec-title">Últimas citas</span>
+      <button class="btn sm" onclick="showTab('citas',document.querySelector('.nav-item:nth-child(2)'))">Ver todas</button>
+    </div>
+    <div id="dash-citas"><div class="loading"><div class="spin"></div>Cargando...</div></div>
+  </div>
+</div>
+
+<!-- ══ CITAS ══ -->
+<div class="tab-page" id="tab-citas">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Gestión de Citas</div>
+      <div class="page-sub">Administra, filtra y asigna técnicos</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-hdr">
+      <span class="sec-title">Todas las citas</span>
+      <div class="sec-actions">
+        <div class="filter-bar">
+          <input class="finput" id="f-search" placeholder="Buscar cliente..." oninput="filterCitas()">
+          <select class="fsel" id="f-estado" onchange="filterCitas()">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="confirmada">Confirmada</option>
+            <option value="completada">Completada</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+          <select class="fsel" id="f-plan" onchange="filterCitas()">
+            <option value="">Todos los planes</option>
+            <option value="Básico">Básico</option>
+            <option value="Empresarial">Empresarial</option>
+            <option value="Corporativo">Corporativo</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl" id="tbl-citas">
+        <thead>
+          <tr>
+            <th>Ref</th><th>Cliente</th><th>Plan</th><th>Fecha cita</th>
+            <th>Total</th><th>Estado</th><th>Técnico</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-citas">
+          <tr><td colspan="8"><div class="loading"><div class="spin"></div>Cargando...</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TÉCNICOS ══ -->
+<div class="tab-page" id="tab-tecnicos">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Técnicos</div>
+      <div class="page-sub">Gestiona el equipo de Nexora</div>
+    </div>
+    <button class="btn" onclick="openAddTec()">+ AGREGAR TÉCNICO</button>
+  </div>
+  <div class="section">
+    <div class="tec-grid" id="tec-grid">
+      <div class="loading"><div class="spin"></div>Cargando...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ESTADÍSTICAS ══ -->
+<div class="tab-page" id="tab-estadisticas">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Estadísticas</div>
+      <div class="page-sub">Análisis de ventas y rendimiento</div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="sc-icon">📅</div>
+      <div class="sc-val" id="est-mes">—</div>
+      <div class="sc-lbl">Citas este mes</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-icon">💵</div>
+      <div class="sc-val" id="est-ing">—</div>
+      <div class="sc-lbl">Ingresos mes</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-icon">⚙️</div>
+      <div class="sc-val" id="est-eq">—</div>
+      <div class="sc-lbl">Equipos atendidos</div>
+    </div>
+    <div class="stat-card">
+      <div class="sc-icon">🏆</div>
+      <div class="sc-val" id="est-plan">—</div>
+      <div class="sc-lbl">Plan más vendido</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <div class="chart-title">Citas por plan</div>
+      <div id="chart-planes"></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Citas por estado</div>
+      <div class="pie-wrap" id="chart-estados"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-hdr"><span class="sec-title">Rendimiento por técnico</span></div>
+    <div id="chart-tecnicos" style="padding:14px"></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODAL: Detalle cita -->
+<div class="overlay" id="modal-cita">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title" id="mc-title">Detalle de cita</span>
+      <button class="modal-close" onclick="closeModal('modal-cita')">×</button>
+    </div>
+    <div class="modal-body" id="mc-body"></div>
+    <div class="modal-footer">
+      <button class="btn ghost sm" onclick="closeModal('modal-cita')">CERRAR</button>
+      <button class="btn sm" id="mc-save" onclick="saveCitaChanges()">GUARDAR CAMBIOS</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Agregar técnico -->
+<div class="overlay" id="modal-tec">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title" id="mt-title">Agregar técnico</span>
+      <button class="modal-close" onclick="closeModal('modal-tec')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="mfg"><label>Nombre completo *</label><input id="t-nom" placeholder="Carlos Pérez"></div>
+      <div class="mfg"><label>Teléfono *</label><input id="t-tel" placeholder="3001234567"></div>
+      <div class="mfg"><label>Correo</label><input id="t-email" placeholder="tecnico@nexora.co"></div>
+      <div class="mfg"><label>Estado</label>
+        <select id="t-activo">
+          <option value="true">Activo</option>
+          <option value="false">Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn ghost sm" onclick="closeModal('modal-tec')">CANCELAR</button>
+      <button class="btn sm" onclick="saveTecnico()">GUARDAR</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"><span id="tmsg"></span></div>
+
+<script>
+// ── SUPABASE ──
+var SURL='https://gbyhvgzwrufvvnwokzez.supabase.co';
+var SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdieWh2Z3p3cnVmdnZud29remV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcxNDM2NzUsImV4cCI6MjA5MjcxOTY3NX0.F_e6t19ozmrmgHPXOpUDEr5bOkae8Si7Lo1zFgPW4hw';
+var db=supabase.createClient(SURL,SKEY);
+
+// ── AUTH (simple, client-side) ──
+var ADMIN_USER='nexora';
+var ADMIN_PASS='nexora2026';
+var isLogged=false;
+
+function doLogin(){
+  var u=document.getElementById('lu').value.trim();
+  var p=document.getElementById('lp').value.trim();
+  if(u===ADMIN_USER&&p===ADMIN_PASS){
+    isLogged=true;
+    document.getElementById('login').style.display='none';
+    document.getElementById('app').style.display='block';
+    loadAll();
+    document.getElementById('dash-date').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  } else {
+    document.getElementById('lerr').style.display='block';
+  }
+}
+function doLogout(){
+  isLogged=false;
+  document.getElementById('login').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('lu').value='';
+  document.getElementById('lp').value='';
+}
+
+// ── DATA ──
+var allCitas=[];
+var allTecnicos=[];
+var editCitaId=null;
+
+async function loadAll(){
+  await loadCitas();
+  await loadTecnicos();
+  renderDash();
+  renderEstadisticas();
+}
+
+async function loadCitas(){
+  var res=await db.from('citas').select('*').order('creado_en',{ascending:false});
+  if(res.error){toast('Error cargando citas: '+res.error.message,'err');return;}
+  allCitas=res.data||[];
+  renderCitasTable(allCitas);
+}
+
+async function loadTecnicos(){
+  var res=await db.from('tecnicos').select('*').order('nombre');
+  if(res.error){toast('Error cargando técnicos: '+res.error.message,'err');return;}
+  allTecnicos=res.data||[];
+  renderTecnicos();
+}
+
+// ── DASHBOARD ──
+function renderDash(){
+  var total=allCitas.length;
+  var pend=allCitas.filter(c=>c.estado==='pendiente').length;
+  var comp=allCitas.filter(c=>c.estado==='completada').length;
+  var ing=allCitas.reduce(function(s,c){
+    var m=c.total?(c.total.replace(/[^0-9]/g,'')):0;
+    return s+parseInt(m||0);
+  },0);
+  document.getElementById('sc-total').textContent=total;
+  document.getElementById('sc-pend').textContent=pend;
+  document.getElementById('sc-comp').textContent=comp;
+  document.getElementById('sc-ing').textContent=ing?'$'+Math.round(ing/1000)+'k':'$0';
+
+  // últimas 5
+  var last=allCitas.slice(0,5);
+  var html='<table class="tbl"><thead><tr><th>Ref</th><th>Cliente</th><th>Plan</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>';
+  if(!last.length) html+='<tr><td colspan="5"><div class="tbl-empty">Sin citas aún</div></td></tr>';
+  last.forEach(function(c){
+    html+='<tr><td style="font-family:\'Space Mono\',monospace;font-size:11px;color:var(--m2)">'+c.ref+'</td>';
+    html+='<td>'+c.nombre+'</td>';
+    html+='<td>'+planBadge(c.plan)+'</td>';
+    html+='<td style="font-size:12px;color:var(--m2)">'+c.fecha_cita+'</td>';
+    html+='<td>'+estadoBadge(c.estado)+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  document.getElementById('dash-citas').innerHTML=html;
+}
+
+// ── CITAS TABLE ──
+function renderCitasTable(data){
+  var tbody=document.getElementById('tbody-citas');
+  if(!data.length){tbody.innerHTML='<tr><td colspan="8"><div class="tbl-empty">Sin citas</div></td></tr>';return;}
+  var html='';
+  data.forEach(function(c){
+    var tec=allTecnicos.find(t=>t.id===c.tecnico_id);
+    var tecNom=tec?tec.nombre:'Sin asignar';
+    html+='<tr>';
+    html+='<td style="font-family:\'Space Mono\',monospace;font-size:11px;color:var(--m2)">'+c.ref+'</td>';
+    html+='<td><div style="font-size:13px">'+c.nombre+'</div><div style="font-size:11px;color:var(--m2)">'+c.telefono+'</div></td>';
+    html+='<td>'+planBadge(c.plan)+'</td>';
+    html+='<td style="font-size:12px;color:var(--m2);max-width:140px">'+c.fecha_cita+'</td>';
+    html+='<td style="font-family:\'Space Mono\',monospace;font-size:12px;color:var(--cyan)">'+c.total+'</td>';
+    html+='<td>'+estadoBadge(c.estado)+'</td>';
+    html+='<td style="font-size:12px;color:var(--m3)">'+tecNom+'</td>';
+    html+='<td><button class="btn sm ghost" onclick="openCita(\''+c.id+'\')">VER</button></td>';
+    html+='</tr>';
+  });
+  tbody.innerHTML=html;
+}
+
+function filterCitas(){
+  var q=document.getElementById('f-search').value.toLowerCase();
+  var est=document.getElementById('f-estado').value;
+  var plan=document.getElementById('f-plan').value;
+  var filtered=allCitas.filter(function(c){
+    var matchQ=!q||(c.nombre||'').toLowerCase().includes(q)||(c.ref||'').toLowerCase().includes(q)||(c.telefono||'').includes(q);
+    var matchE=!est||c.estado===est;
+    var matchP=!plan||c.plan===plan;
+    return matchQ&&matchE&&matchP;
+  });
+  renderCitasTable(filtered);
+}
+
+function openCita(id){
+  var c=allCitas.find(x=>x.id===id);
+  if(!c)return;
+  editCitaId=id;
+  document.getElementById('mc-title').textContent='Cita '+c.ref;
+  var tecOptions=allTecnicos.map(t=>'<option value="'+t.id+'"'+(c.tecnico_id===t.id?' selected':'')+'>'+t.nombre+'</option>').join('');
+  var html='<div style="margin-bottom:14px">';
+  html+='<div class="drow"><span class="dk">Ref</span><span class="dv cy">'+c.ref+'</span></div>';
+  html+='<div class="drow"><span class="dk">Cliente</span><span class="dv">'+c.nombre+'</span></div>';
+  html+='<div class="drow"><span class="dk">Teléfono</span><span class="dv">'+c.telefono+'</span></div>';
+  html+='<div class="drow"><span class="dk">Correo</span><span class="dv" style="font-size:11px">'+c.email+'</span></div>';
+  html+='<div class="drow"><span class="dk">Dirección</span><span class="dv">'+c.direccion+'</span></div>';
+  html+='<div class="drow"><span class="dk">Plan</span><span class="dv">'+c.plan+' · '+c.equipos+' equipo(s)</span></div>';
+  html+='<div class="drow"><span class="dk">Frecuencia</span><span class="dv">'+c.frecuencia+'</span></div>';
+  html+='<div class="drow"><span class="dk">Fecha cita</span><span class="dv">'+c.fecha_cita+'</span></div>';
+  html+='<div class="drow"><span class="dk">Total</span><span class="dv cy">'+c.total+'</span></div>';
+  html+='<div class="drow"><span class="dk">Adicionales</span><span class="dv">'+c.addons+'</span></div>';
+  html+='<div class="drow"><span class="dk">Observaciones</span><span class="dv">'+c.observaciones+'</span></div>';
+  html+='</div>';
+  html+='<div class="mfg"><label>Estado</label><select id="mc-estado"><option value="pendiente"'+(c.estado==='pendiente'?' selected':'')+'>Pendiente</option><option value="confirmada"'+(c.estado==='confirmada'?' selected':'')+'>Confirmada</option><option value="completada"'+(c.estado==='completada'?' selected':'')+'>Completada</option><option value="cancelada"'+(c.estado==='cancelada'?' selected':'')+'>Cancelada</option></select></div>';
+  html+='<div class="mfg"><label>Técnico asignado</label><select id="mc-tec"><option value="">Sin asignar</option>'+tecOptions+'</select></div>';
+  document.getElementById('mc-body').innerHTML=html;
+  document.getElementById('modal-cita').classList.add('open');
+}
+
+async function saveCitaChanges(){
+  if(!editCitaId)return;
+  var estado=document.getElementById('mc-estado').value;
+  var tecId=document.getElementById('mc-tec').value||null;
+  var res=await db.from('citas').update({estado:estado,tecnico_id:tecId}).eq('id',editCitaId);
+  if(res.error){toast('Error: '+res.error.message,'err');return;}
+  toast('✓ Cita actualizada','ok');
+  closeModal('modal-cita');
+  await loadCitas();
+  renderDash();
+  renderEstadisticas();
+}
+
+// ── TÉCNICOS ──
+function renderTecnicos(){
+  var g=document.getElementById('tec-grid');
+  if(!allTecnicos.length){g.innerHTML='<div class="tbl-empty">Sin técnicos. Agrega el primero.</div>';return;}
+  var html='';
+  allTecnicos.forEach(function(t){
+    var citas=allCitas.filter(c=>c.tecnico_id===t.id).length;
+    html+='<div class="tec-card">';
+    html+='<div class="tec-badge"><span class="badge '+(t.activo?'confirmada':'cancelada')+'">'+(t.activo?'Activo':'Inactivo')+'</span></div>';
+    html+='<div class="tec-avatar">👨‍🔧</div>';
+    html+='<div class="tec-name">'+t.nombre+'</div>';
+    html+='<div class="tec-tel">'+t.telefono+'</div>';
+    html+='<div class="tec-citas">'+citas+' cita(s) asignada(s)</div>';
+    html+='<div class="tec-actions">';
+    html+='<button class="btn sm ghost" onclick="editTec(\''+t.id+'\')">EDITAR</button>';
+    html+='<button class="btn sm danger" onclick="deleteTec(\''+t.id+'\',\''+t.nombre+'\')">✕</button>';
+    html+='</div></div>';
+  });
+  g.innerHTML=html;
+}
+
+function openAddTec(){
+  document.getElementById('mt-title').textContent='Agregar técnico';
+  document.getElementById('t-nom').value='';
+  document.getElementById('t-tel').value='';
+  document.getElementById('t-email').value='';
+  document.getElementById('t-activo').value='true';
+  document.getElementById('modal-tec').dataset.editId='';
+  document.getElementById('modal-tec').classList.add('open');
+}
+
+function editTec(id){
+  var t=allTecnicos.find(x=>x.id===id);
+  if(!t)return;
+  document.getElementById('mt-title').textContent='Editar técnico';
+  document.getElementById('t-nom').value=t.nombre||'';
+  document.getElementById('t-tel').value=t.telefono||'';
+  document.getElementById('t-email').value=t.email||'';
+  document.getElementById('t-activo').value=t.activo?'true':'false';
+  document.getElementById('modal-tec').dataset.editId=id;
+  document.getElementById('modal-tec').classList.add('open');
+}
+
+async function saveTecnico(){
+  var nom=document.getElementById('t-nom').value.trim();
+  var tel=document.getElementById('t-tel').value.trim();
+  var email=document.getElementById('t-email').value.trim();
+  var activo=document.getElementById('t-activo').value==='true';
+  if(!nom||!tel){toast('⚠️ Nombre y teléfono son obligatorios','err');return;}
+  var editId=document.getElementById('modal-tec').dataset.editId;
+  var res;
+  if(editId){
+    res=await db.from('tecnicos').update({nombre:nom,telefono:tel,email:email,activo:activo}).eq('id',editId);
+  } else {
+    res=await db.from('tecnicos').insert([{nombre:nom,telefono:tel,email:email,activo:activo}]);
+  }
+  if(res.error){toast('Error: '+res.error.message,'err');return;}
+  toast('✓ Técnico guardado','ok');
+  closeModal('modal-tec');
+  await loadTecnicos();
+}
+
+async function deleteTec(id,nombre){
+  if(!confirm('¿Eliminar a '+nombre+'? Las citas asignadas quedarán sin técnico.'))return;
+  var res=await db.from('tecnicos').delete().eq('id',id);
+  if(res.error){toast('Error: '+res.error.message,'err');return;}
+  toast('✓ Técnico eliminado','ok');
+  await loadTecnicos();
+}
+
+// ── ESTADÍSTICAS ──
+function renderEstadisticas(){
+  var now=new Date();
+  var mesAct=allCitas.filter(function(c){
+    if(!c.creado_en)return false;
+    var d=new Date(c.creado_en);
+    return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+  });
+  document.getElementById('est-mes').textContent=mesAct.length;
+
+  var ingMes=mesAct.reduce(function(s,c){
+    var m=c.total?(c.total.replace(/[^0-9]/g,'')):0;
+    return s+parseInt(m||0);
+  },0);
+  document.getElementById('est-ing').textContent=ingMes?'$'+Math.round(ingMes/1000)+'k':'$0';
+
+  var eqs=allCitas.reduce(function(s,c){return s+(parseInt(c.equipos)||0);},0);
+  document.getElementById('est-eq').textContent=eqs;
+
+  // plan más vendido
+  var planes={};
+  allCitas.forEach(function(c){planes[c.plan]=(planes[c.plan]||0)+1;});
+  var topPlan=Object.entries(planes).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('est-plan').textContent=topPlan?topPlan[0]:'—';
+
+  // chart planes
+  var total=allCitas.length||1;
+  var planesList=['Básico','Empresarial','Corporativo'];
+  var html='';
+  planesList.forEach(function(p){
+    var cnt=(planes[p]||0);
+    var pct=Math.round(cnt/total*100);
+    html+='<div class="bar-row"><span class="bar-label">'+p+'</span>';
+    html+='<div class="bar-wrap"><div class="bar-fill" style="width:'+pct+'%"></div></div>';
+    html+='<span class="bar-val">'+cnt+'</span></div>';
+  });
+  document.getElementById('chart-planes').innerHTML=html||'<div style="color:var(--m2);font-size:12px;font-family:\'Space Mono\',monospace">Sin datos</div>';
+
+  // chart estados
+  var estados={pendiente:0,confirmada:0,completada:0,cancelada:0};
+  allCitas.forEach(function(c){if(estados[c.estado]!==undefined)estados[c.estado]++;});
+  var colors={pendiente:'var(--amber)',confirmada:'var(--acc)',completada:'var(--green)',cancelada:'var(--red)'};
+  var ehtml='';
+  Object.entries(estados).forEach(function([est,cnt]){
+    var pct=Math.round(cnt/total*100);
+    ehtml+='<div class="pie-item"><div class="pie-dot" style="background:'+colors[est]+'"></div>';
+    ehtml+='<span class="pie-lbl">'+est.charAt(0).toUpperCase()+est.slice(1)+'</span>';
+    ehtml+='<span class="pie-pct">'+cnt+' ('+pct+'%)</span></div>';
+  });
+  document.getElementById('chart-estados').innerHTML=ehtml;
+
+  // técnicos rendimiento
+  var thtml='';
+  if(!allTecnicos.length){
+    thtml='<div style="color:var(--m2);font-size:12px;font-family:\'Space Mono\',monospace;padding:8px">Sin técnicos registrados</div>';
+  } else {
+    allTecnicos.forEach(function(t){
+      var cnt=allCitas.filter(c=>c.tecnico_id===t.id).length;
+      var comp=allCitas.filter(c=>c.tecnico_id===t.id&&c.estado==='completada').length;
+      var pct=cnt?Math.round(comp/cnt*100):0;
+      thtml+='<div class="bar-row">';
+      thtml+='<span class="bar-label" style="min-width:130px">'+t.nombre+'</span>';
+      thtml+='<div class="bar-wrap"><div class="bar-fill" style="width:'+pct+'%"></div></div>';
+      thtml+='<span class="bar-val">'+comp+'/'+cnt+'</span></div>';
+    });
+  }
+  document.getElementById('chart-tecnicos').innerHTML=thtml;
+}
+
+// ── TABS ──
+function showTab(name,el){
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('act'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('act'));
+  document.getElementById('tab-'+name).classList.add('act');
+  if(el)el.classList.add('act');
+}
+
+// ── MODAL ──
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// ── HELPERS ──
+function estadoBadge(e){
+  var labels={pendiente:'⏳ PENDIENTE',confirmada:'✓ CONFIRMADA',completada:'✅ COMPLETADA',cancelada:'✗ CANCELADA'};
+  return '<span class="badge '+(e||'pendiente')+'">'+(labels[e]||e)+'</span>';
+}
+function planBadge(p){
+  var k=(p||'').toLowerCase();
+  return '<span class="badge '+k+'">'+p+'</span>';
+}
+
+// ── TOAST ──
+function toast(msg,type){
+  var t=document.getElementById('toast');
+  document.getElementById('tmsg').textContent=msg;
+  t.className='show '+(type||'info');
+  clearTimeout(t._t);t._t=setTimeout(function(){t.className='';},3000);
+}
+
+// ── ENTER on login ──
+document.getElementById('lu').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+</script>
+</body>
+</html>
